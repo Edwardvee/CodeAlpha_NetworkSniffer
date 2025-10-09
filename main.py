@@ -51,7 +51,7 @@ def ipv4_packet(data):
     version = ver_header_length >> 4 #bitwise shift 4 bits to the right
     header_length = (ver_header_length & 15) * 4
     ttl, proto, src, target = struct.unpack('! 8x B B 2x 4s 4s', data[:20])
-    return version, ttl, proto, ipv4(src),ipv4(target), data[header_length:]
+    return version,header_length ,ttl, proto, ipv4(src),ipv4(target), data[header_length:]
 
 # Format IPv4
 def ipv4(addr):
@@ -65,7 +65,36 @@ def main():
         dest_mac, src_mac, eth_proto, data = ethernet_frame(raw_data)
         print('\nEthernet frame:')
         print(f'Destination: {dest_mac}, Source: {src_mac}, Protocol: {eth_proto}')
-        print(ipv4_packet(data))
-        break
+
+        if eth_proto == 8:
+            version, header_length, ttl, proto, src, target, data = ipv4_packet(data)
+            print('IPv4 Packet')
+            print(f'Version:{version}, Header Length: {header_length}, TTL: {ttl},\n Protocol: {proto}, Source: {src}, Target: {target}')
+            if proto == 1:
+                icmp_type, code, checksum, data = icmp_packet(data)
+                print('ICMP Packet:')
+                print(f'Type: {icmp_type}, Code: {code}, Checksum: {checksum}')
+                print('Data:')
+                print(data)
+
+            elif proto== 6:
+                src_port, dest_port, sequence, ack, flag_urg, flag_ack,flag_psh, flag_rst, flag_syn, flag_fin, data = tcp_segment(data)
+                print("TCP Segment")
+                print(f'Source Port: {src_port}, Destination Port: {dest_port}')
+                print(f'Sequence: {sequence}, Acknowledgment: {ack}')
+                print(f'URG: {flag_urg}, ACK: {flag_ack}, PSH: {flag_psh}, RST: {flag_rst}, SYN: {flag_syn}, FIN: {flag_fin}')
+                print('Data:')
+                print(data.decode())
+
+            elif proto== 17:
+                src_port, dest_port, length, data = udp_segment(data)
+                print('UDP Segment')
+                print(f'Source port: {src_port}, Destination Port: {dest_port}, Length: {length}')
+                print('Data:')
+                print(data)
+            else:
+                #Other segment type
+                print('Data:')
+                print(data)
 
 main()
